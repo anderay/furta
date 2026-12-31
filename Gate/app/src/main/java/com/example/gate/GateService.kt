@@ -101,9 +101,19 @@ object GateState {
             "Key must be 32 hex characters"
         }
         prefs(ctx).edit().putInt("id", id).putString("key", keyHex.lowercase()).apply()
+        joinUntil = 0L                                   // saving credentials ends join mode
     }
 
-    fun armJoin() { joinUntil = SystemClock.elapsedRealtime() + JOIN_WINDOW_MS }
+    /**
+     * Arms "Join gate". Refused on admin phones: joining would overwrite their admin
+     * credentials and turn them into ordinary users.
+     * (To turn an admin phone into a user on purpose, clear the app's data first.)
+     */
+    fun armJoin(ctx: Context): Boolean {
+        if (isAdmin(ctx)) return false
+        joinUntil = SystemClock.elapsedRealtime() + JOIN_WINDOW_MS
+        return true
+    }
     fun disarmJoin() { joinUntil = 0L }
     fun joinArmed(): Boolean = SystemClock.elapsedRealtime() < joinUntil
 
@@ -199,7 +209,7 @@ class GateService : HostApduService() {
 
     private fun acceptCredentials(apdu: ByteArray): ByteArray {
         // 80 20 IDhi IDlo 10 <key[16]>
-        if (!GateState.joinArmed()) return SW_CONDITIONS
+        if (!GateState.joinArmed() || GateState.isAdmin(this)) return SW_CONDITIONS
         if (apdu.size < 21 || (apdu[4].toInt() and 0xFF) != 16) return SW_WRONG_LENGTH
 
         val id = ((apdu[2].toInt() and 0xFF) shl 8) or (apdu[3].toInt() and 0xFF)

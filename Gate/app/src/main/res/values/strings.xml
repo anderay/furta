@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Gate</string>
+    <string name="gate_service_description">NFC Gate HCE Service</string>
+    <string name="gate_aid_description">NFC Gate AID</string>
+</resources>

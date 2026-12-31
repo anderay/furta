@@ -24,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var log: TextView
     private lateinit var adminBox: LinearLayout
+    private lateinit var joinButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,14 +33,24 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 32, 32, 32)
         }
+        val versionView = TextView(this).apply {
+            textSize = 12f
+            text = "v${packageManager.getPackageInfo(packageName, 0).versionName}"
+        }
+        root.addView(versionView)
+
         status = TextView(this).apply { textSize = 18f }
         log = TextView(this)
         root.addView(status)
 
-        root.addView(button("Join gate (this phone is new)") {
-            GateState.armJoin()
+        joinButton = button("Join gate (this phone is new)") {
+            if (GateState.armJoin(this)) {
             show("Join mode is on for 2 minutes. Ask an admin to start enrollment, then tap this phone to the gate.")
-        })
+            } else {
+                show("This is an admin phone: it can't join as a user.")
+            }
+        }
+        root.addView(joinButton)
 
         // ---- admin controls (shown only on admin phones) ----
         adminBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -130,5 +141,6 @@ class MainActivity : Activity() {
             "Device ID: $id (" + (if (GateState.isAdmin(this)) "admin" else "user") + ")"
         }
         adminBox.visibility = if (GateState.isAdmin(this)) View.VISIBLE else View.GONE
+        joinButton.visibility = if (GateState.isAdmin(this)) View.GONE else View.VISIBLE
     }
 }
